@@ -1,0 +1,230 @@
+<div id="app" style="font-family: 'IBM Plex Mono', ui-monospace, monospace; max-width: 720px; margin: 0 auto; padding: 0;"></div>
+
+<script src="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500&display=swap"></script>
+<style>
+  #app * { box-sizing: border-box; }
+  .gh-card { background: var(--surface-1, #161b22); border: 1px solid var(--border-color, #30363d); border-radius: 6px; }
+  .domain-header { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 10px; padding: 14px 16px; }
+  .domain-header:hover { background: rgba(110,118,129,0.08); }
+  .step-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 16px 8px 44px; font-family: 'Inter', sans-serif; font-size: 13.5px; line-height: 1.5; }
+  .step-row:hover { background: rgba(110,118,129,0.06); }
+  .chk { width: 16px; height: 16px; margin-top: 2px; flex-shrink: 0; cursor: pointer; accent-color: #3fb950; }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .badge { font-size: 11px; font-family: 'IBM Plex Mono', monospace; padding: 2px 8px; border-radius: 10px; font-weight: 500; white-space: nowrap; }
+  .chevron { transition: transform 0.15s ease; margin-left: auto; flex-shrink: 0; opacity: 0.6; }
+  .chevron.open { transform: rotate(90deg); }
+  .progress-track { height: 6px; border-radius: 3px; background: rgba(110,118,129,0.2); overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 0.25s ease; }
+  .reset-btn { font-family: 'Inter', sans-serif; font-size: 12px; background: transparent; border: 1px solid var(--border-color, #30363d); color: var(--muted, #8b949e); padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+  .reset-btn:hover { border-color: #f85149; color: #f85149; }
+</style>
+
+<script>
+const DOMAINS = [
+  {
+    id: "d1",
+    title: "Prepare agent architecture and SDLC processes",
+    weight: "15-20%",
+    color: "#a371f7",
+    steps: [
+      "Identify steps for agents to perform in the SDLC",
+      "Identify and mitigate common agent anti-patterns",
+      "Define inputs, outputs, and success criteria for agents",
+      "Configure agent planning to be distinct from execution",
+      "Configure an agent to output a structured plan",
+      "Validate agent plans before execution",
+      "Prevent agent action until a plan is checked and approved",
+      "Plan and implement degree of agent autonomy, including guardrails",
+      "Configure agents to produce inspectable artifacts in standard tooling",
+      "Configure human intervention without slowing delivery"
+    ]
+  },
+  {
+    id: "d2",
+    title: "Implement tool use and environment interaction",
+    weight: "20-25%",
+    color: "#58a6ff",
+    steps: [
+      "Identify required tools for an agent",
+      "Configure agent tools and tool permissions",
+      "Add an MCP server as a tool to an agent",
+      "Configure a GitHub remote MCP server",
+      "Configure MCP registries and MCP allow lists",
+      "Evaluate the execution context for an agent",
+      "Scope an agent to a specific repository or branch",
+      "Configure an agent to be invoked in a CI workflow",
+      "Enable autonomous actions: creating branches and pull requests",
+      "Configure an agent to handle environment-specific constraints",
+      "Implement error handling, retries, and rollbacks",
+      "Implement escalation paths",
+      "Implement traceability and accountability for agent actions"
+    ]
+  },
+  {
+    id: "d3",
+    title: "Manage memory, state, and execution",
+    weight: "10-15%",
+    color: "#3fb950",
+    steps: [
+      "Choose between short-term, long-term, and external memory",
+      "Scope agent memory to task-relevant information",
+      "Define memory expiration, pruning, and reset rules",
+      "Capture task progress and decisions as durable artifacts",
+      "Resume agent work without repeating steps or diverging",
+      "Detect and correct context drift during extended execution",
+      "Share agent state across tools and environments",
+      "Prevent conflicting or stale context"
+    ]
+  },
+  {
+    id: "d4",
+    title: "Perform evaluation, error analysis, and tuning",
+    weight: "15-20%",
+    color: "#d29922",
+    steps: [
+      "Specify expected outcomes and operational constraints",
+      "Identify qualitative and quantitative evaluation signals",
+      "Align evaluation criteria with development intent",
+      "Generate evaluation signals using automated scanning tools",
+      "Identify failures using logs, plans, traces, and artifacts",
+      "Classify root causes: reasoning errors, tool misuse, context/env issues",
+      "Revise instructions, workflows, or constraints based on results",
+      "Refine memory usage",
+      "Refine tool usage and tool access"
+    ]
+  },
+  {
+    id: "d5",
+    title: "Orchestrate multi-agent coordination",
+    weight: "15-20%",
+    color: "#db6d28",
+    steps: [
+      "Apply an orchestration pattern to coordinate multiple agents",
+      "Configure agent isolation for parallel execution",
+      "Detect and resolve conflicts: overlapping changes, duplicated effort",
+      "Configure multi-agent workflows to produce auditable artifacts",
+      "Document key decisions, handoffs, and outcomes across agents",
+      "Perform post-hoc analysis of multi-agent behavior",
+      "Identify failed, partial, or stalled agent executions",
+      "Respond to degraded behavior or coordination issues",
+      "Implement multi-agent recovery: rollback, human-in-the-loop",
+      "Add agents to existing multi-agent workflows",
+      "Update, reconfigure, or replace agents without disrupting workflows",
+      "Retire agents while preserving auditability and continuity"
+    ]
+  },
+  {
+    id: "d6",
+    title: "Implement guardrails and accountability",
+    weight: "10-15%",
+    color: "#f85149",
+    steps: [
+      "Classify agent actions by operational, security, compliance risk",
+      "Assign autonomy levels balancing speed and compliance",
+      "Identify actions that require human judgment",
+      "Block actions violating security, compliance, or Responsible AI policy",
+      "Scope permissions and execution contexts for least-privilege access",
+      "Require explicit authorization for irreversible/compliance-sensitive changes",
+      "Preserve velocity by minimizing approvals that don't reduce risk"
+    ]
+  }
+];
+
+const STORAGE_KEY = "gh600-tracker-checked";
+let checked = {};
+
+function stepKey(d, i) { return d + ":" + i; }
+
+async function loadState() {
+  try {
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if (res && res.value) checked = JSON.parse(res.value);
+  } catch (e) { checked = {}; }
+}
+
+async function saveState() {
+  try { await window.storage.set(STORAGE_KEY, JSON.stringify(checked), false); }
+  catch (e) { console.error("save failed", e); }
+}
+
+let openDomains = { d1: true };
+
+function domainProgress(d) {
+  const total = d.steps.length;
+  let done = 0;
+  d.steps.forEach((_, i) => { if (checked[stepKey(d.id, i)]) done++; });
+  return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+}
+
+function overallProgress() {
+  let done = 0, total = 0;
+  DOMAINS.forEach(d => { total += d.steps.length; d.steps.forEach((_, i) => { if (checked[stepKey(d.id, i)]) done++; }); });
+  return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+}
+
+function render() {
+  const app = document.getElementById("app");
+  const overall = overallProgress();
+
+  let html = `
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+      <div style="font-size:15px; font-weight:600; color:var(--text-primary,#e6edf3);">GH-600 exam readiness</div>
+      <button class="reset-btn" onclick="window.__resetTracker()">Reset all</button>
+    </div>
+    <div style="font-size:12px; color:var(--muted,#8b949e); margin-bottom:10px;">Developing in Agentic AI Systems &middot; ${overall.done}/${overall.total} steps complete</div>
+    <div class="progress-track" style="margin-bottom:20px;">
+      <div class="progress-fill" style="width:${overall.pct}%; background:${overall.pct === 100 ? '#3fb950' : '#58a6ff'};"></div>
+    </div>
+  `;
+
+  DOMAINS.forEach(d => {
+    const prog = domainProgress(d);
+    const isOpen = !!openDomains[d.id];
+    const isDone = prog.done === prog.total;
+    html += `
+      <div class="gh-card" style="margin-bottom:10px;">
+        <div class="domain-header" onclick="window.__toggleDomain('${d.id}')">
+          <span class="status-dot" style="background:${isDone ? '#3fb950' : d.color};"></span>
+          <div style="flex:1; min-width:0;">
+            <div style="font-family:'Inter',sans-serif; font-size:14px; font-weight:500; color:var(--text-primary,#e6edf3);">${d.title}</div>
+            <div style="display:flex; align-items:center; gap:8px; margin-top:5px;">
+              <div class="progress-track" style="flex:1; max-width:160px;">
+                <div class="progress-fill" style="width:${prog.pct}%; background:${isDone ? '#3fb950' : d.color};"></div>
+              </div>
+              <span style="font-size:11px; color:var(--muted,#8b949e);">${prog.done}/${prog.total}</span>
+            </div>
+          </div>
+          <span class="badge" style="background:rgba(110,118,129,0.15); color:var(--muted,#8b949e);">${d.weight}</span>
+          <svg class="chevron ${isOpen ? 'open' : ''}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </div>
+        ${isOpen ? d.steps.map((s, i) => `
+          <div class="step-row">
+            <input type="checkbox" class="chk" id="${stepKey(d.id, i)}" ${checked[stepKey(d.id, i)] ? 'checked' : ''} onchange="window.__toggleStep('${d.id}', ${i})" />
+            <label for="${stepKey(d.id, i)}" style="color:${checked[stepKey(d.id,i)] ? 'var(--muted,#8b949e)' : 'var(--text-primary,#e6edf3)'}; text-decoration:${checked[stepKey(d.id,i)] ? 'line-through' : 'none'}; cursor:pointer;">${s}</label>
+          </div>
+        `).join("") : ""}
+      </div>
+    `;
+  });
+
+  app.innerHTML = html;
+}
+
+window.__toggleDomain = (id) => { openDomains[id] = !openDomains[id]; render(); };
+window.__toggleStep = async (d, i) => {
+  const k = stepKey(d, i);
+  checked[k] = !checked[k];
+  render();
+  await saveState();
+};
+window.__resetTracker = async () => {
+  checked = {};
+  render();
+  await saveState();
+};
+
+(async () => {
+  await loadState();
+  render();
+})();
+</script>
